@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>날씨 맞춤 옷 추천 서비스 | 웨더클로젯 (Weather Closet)</title>
+  <meta name="description" content="오늘 날씨와 기분을 가볍게 기록하고, 실시간 날씨 데이터 및 내 옷장 데이터를 연동하여 최적의 착장을 추천해 주는 맞춤형 서비스입니다.">
+  
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand-wrapper">
+        <h1 class="brand-title" id="app-brand-title">
+          <i class="fa-solid fa-cloud-sun"></i> Weather Closet
+        </h1>
+        <div class="weather-indicator-pill" id="weather-pill" title="클릭하여 수동으로 위치 및 날씨 설정">
+          <i class="fa-solid fa-location-dot"></i>
+          <span id="weather-text">날씨 불러오는 중...</span>
+        </div>
+      </div>
+      
+      <!-- Manual Location Search (Hidden by default, toggles on pill click) -->
+      <div class="weather-search-bar" id="weather-search-container" style="display: none;">
+        <input type="text" id="city-search-input" class="text-field" placeholder="도시명 입력 (예: 서울, 부산, 인천)">
+        <button id="city-search-btn" class="btn btn-primary" style="padding: 10px; width: auto;"><i class="fa-solid fa-magnifying-glass"></i></button>
+      </div>
+    </header>
+
+    <!-- Navigation Bar -->
+    <nav class="app-nav" id="app-navigation-bar">
+      <button class="nav-tab active" id="nav-btn-record" onclick="switchView('record')">
+        <i class="fa-solid fa-pen-nib"></i>
+        <span>기록하기</span>
+      </button>
+      <button class="nav-tab" id="nav-btn-recommend" onclick="switchView('recommend')">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        <span>코디 추천</span>
+      </button>
+      <button class="nav-tab" id="nav-btn-closet" onclick="switchView('closet')">
+        <i class="fa-solid fa-shirt"></i>
+        <span>내 옷장</span>
+      </button>
+    </nav>
+
+    <!-- View 1: Weather & Mood Record -->
+    <section class="view-panel active" id="view-record">
+      <h2 class="screen-title"><i class="fa-regular fa-calendar-check"></i> 오늘 날씨 & 기분 기록</h2>
+      
+      <div class="glass-card">
+        <h3 class="section-label">1. 오늘 날씨 분위기 선택</h3>
+        <div class="emoji-selector-grid" id="weather-emoji-grid">
+          <button class="emoji-btn" data-emoji="sunny" title="맑음" id="emoji-sunny">☀️</button>
+          <button class="emoji-btn" data-emoji="cloudy" title="흐림" id="emoji-cloudy">☁️</button>
+          <button class="emoji-btn" data-emoji="shower" title="구름조금/소나기" id="emoji-shower">🌦️</button>
+          <button class="emoji-btn" data-emoji="rainy" title="비" id="emoji-rainy">🌧️</button>
+          <button class="emoji-btn" data-emoji="snowy" title="눈" id="emoji-snowy">❄️</button>
+          <button class="emoji-btn" data-emoji="stormy" title="천둥번개" id="emoji-stormy">⚡</button>
+          <button class="emoji-btn" data-emoji="foggy" title="안개/바람" id="emoji-foggy">🌫️</button>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <div class="input-label-row">
+          <h3 class="section-label">2. 오늘 느낀 생각과 기분 (세 문장 이내)</h3>
+          <span class="input-char-counter" id="mood-char-counter">0자</span>
+        </div>
+        <textarea id="mood-textarea" class="text-input" placeholder="오늘 날씨에 느껴지는 기분을 적어보세요. (예: 아침엔 조금 쌀쌀하네요. 오후엔 햇살이 따뜻해서 걷기 좋은 기분입니다.)" maxlength="200"></textarea>
+        <span class="input-char-counter" id="sentence-counter" style="text-align: right; font-size: 11px;">0 / 3 문장</span>
+      </div>
+
+      <button class="btn btn-primary" id="btn-get-recommendation">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> 맞춤 코디 추천받기
+      </button>
+
+      <!-- Past Coordination History Records -->
+      <div class="glass-card" id="history-records-card" style="margin-top: 10px;">
+        <h3 class="section-label"><i class="fa-solid fa-clock-rotate-left"></i> 지난 코디 기록 히스토리</h3>
+        <div class="history-list" id="history-list-container">
+          <!-- Rendered dynamically by JS -->
+          <div class="empty-placeholder" style="padding: 20px 10px;">
+            <i class="fa-solid fa-calendar-xmark" style="font-size: 32px;"></i>
+            <p style="font-size: 13px;">아직 저장된 코디 기록이 없습니다.<br>오늘의 착장을 확정해 보세요!</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- View 2: Coordination Recommendation -->
+    <section class="view-panel" id="view-recommend">
+      <h2 class="screen-title"><i class="fa-solid fa-shirt"></i> 오늘의 추천 코디</h2>
+      
+      <!-- Recommended clothes cards container -->
+      <div class="coordination-display" id="recommendation-result-container">
+        <!-- Rendered dynamically by JS -->
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button class="btn btn-secondary" id="btn-shuffle-recommendation" style="flex: 1;">
+          <i class="fa-solid fa-arrows-rotate"></i> 다른 조합 보기
+        </button>
+        <button class="btn btn-primary" id="btn-save-record" style="flex: 1;">
+          <i class="fa-regular fa-floppy-disk"></i> 오늘 코디 확정
+        </button>
+      </div>
+    </section>
+
+    <!-- View 3: My Closet Management -->
+    <section class="view-panel" id="view-closet">
+      <div class="closet-header-actions">
+        <h2 class="screen-title"><i class="fa-solid fa-heart"></i> 내 옷장 관리</h2>
+        <button class="btn btn-secondary" id="btn-toggle-add-form" style="width: auto; padding: 8px 12px; font-size: 12px;">
+          <i class="fa-solid fa-plus"></i> 새 옷 등록
+        </button>
+      </div>
+
+      <!-- Add New Clothes Form (Collapsible, starts closed or open based on action) -->
+      <div class="glass-card slide-up" id="add-clothes-form-card" style="display: none;">
+        <h3 class="section-label">새 옷 등록하기</h3>
+        
+        <!-- Image Upload Zone -->
+        <div class="upload-container" id="image-upload-zone">
+          <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+          <p class="upload-text" id="upload-zone-text">이미지를 드래그하거나 탭하여 가져오기</p>
+          <img class="upload-preview" id="image-upload-preview" alt="업로드 이미지 미리보기">
+          <button type="button" class="remove-upload-btn" id="btn-remove-upload" title="이미지 삭제">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+          <input type="file" id="image-file-input" accept="image/*" style="display: none;">
+        </div>
+
+        <!-- Clothes Name -->
+        <div class="form-group">
+          <div class="input-label-row">
+            <label for="clothes-name-input" class="section-label" style="font-size: 12px;">옷 이름 (최대 20글자)</label>
+            <span class="input-char-counter" id="clothes-name-counter">0 / 20</span>
+          </div>
+          <input type="text" id="clothes-name-input" class="text-field" placeholder="예: 검은색 린넨 셔츠" maxlength="20">
+        </div>
+
+        <!-- Category Select -->
+        <div class="form-group">
+          <label class="section-label" style="font-size: 12px;">대분류 (필수 선택)</label>
+          <div class="attribute-selector" id="category-selector">
+            <button class="attr-option" data-value="top" id="btn-cat-top">상의</button>
+            <button class="attr-option" data-value="bottom" id="btn-cat-bottom">하의</button>
+            <button class="attr-option" data-value="outer" id="btn-cat-outer">아우터/기타</button>
+          </div>
+        </div>
+
+        <!-- Thickness / Season Select -->
+        <div class="form-group">
+          <label class="section-label" style="font-size: 12px;">두께감 / 계절 (필수 선택)</label>
+          <div class="attribute-selector" id="thickness-selector">
+            <button class="attr-option" data-value="thin" id="btn-thick-thin">얇음/여름</button>
+            <button class="attr-option" data-value="normal" id="btn-thick-normal">보통/봄·가을</button>
+            <button class="attr-option" data-value="thick" id="btn-thick-thick">두꺼움/겨울</button>
+          </div>
+        </div>
+
+        <!-- Save Button -->
+        <button class="btn btn-primary" id="btn-save-clothes" disabled>
+          <i class="fa-solid fa-download"></i> 내 옷장에 저장
+        </button>
+      </div>
+
+      <!-- Closet List Filters -->
+      <div class="closet-filter-tabs" id="closet-filter-tabs-container">
+        <span class="filter-pill active" data-filter="all" id="filter-all">전체</span>
+        <span class="filter-pill" data-filter="top" id="filter-top">상의</span>
+        <span class="filter-pill" data-filter="bottom" id="filter-bottom">하의</span>
+        <span class="filter-pill" data-filter="outer" id="filter-outer">아우터/기타</span>
+      </div>
+
+      <!-- Closet Grid -->
+      <div class="closet-grid" id="closet-items-grid">
+        <!-- Rendered dynamically by JS -->
+      </div>
+    </section>
+  </div>
+
+  <!-- Custom Alert Toast Toast Notification -->
+  <div class="custom-alert" id="custom-toast">
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <span id="toast-message">메시지 들어가는 곳</span>
+  </div>
+
+  <!-- Scripts -->
+  <script src="presets.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
